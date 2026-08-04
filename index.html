@@ -1,0 +1,508 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Editor de Catálogo - Crea tu página de productos</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      background: #f5f5f7;
+      min-height: 100vh;
+      padding: 16px;
+    }
+    .container { max-width: 900px; margin: 0 auto; }
+    .header { text-align: center; margin-bottom: 20px; }
+    .header h1 { font-size: 24px; color: #1a1a2e; margin-bottom: 4px; }
+    .header p { font-size: 14px; color: #666; }
+    .tabs { display: flex; gap: 4px; margin-bottom: 16px; background: #e8e8ed; padding: 4px; border-radius: 12px; }
+    .tab {
+      flex: 1; padding: 10px; border-radius: 10px; border: none; cursor: pointer;
+      font-size: 14px; font-weight: 500; color: #666; background: transparent;
+      transition: all 0.2s;
+    }
+    .tab.active { background: white; color: #1a1a2e; box-shadow: 0 2px 8px rgba(0,0,0,0.08); }
+    .panel {
+      background: white; border-radius: 16px; padding: 20px;
+      box-shadow: 0 2px 12px rgba(0,0,0,0.06); margin-bottom: 16px;
+    }
+    .panel-title { font-size: 16px; font-weight: 600; color: #1a1a2e; margin-bottom: 14px; }
+    .form-row { margin-bottom: 12px; }
+    .form-row label { display: block; font-size: 13px; color: #666; margin-bottom: 5px; font-weight: 500; }
+    .form-row input, .form-row select, .form-row textarea {
+      width: 100%; padding: 10px 12px; border: 1px solid #ddd;
+      border-radius: 10px; font-size: 14px; background: #fafafa;
+      color: #1a1a2e; outline: none; transition: border 0.2s;
+    }
+    .form-row input:focus, .form-row select:focus, .form-row textarea:focus { border-color: #667eea; background: white; }
+    .btn {
+      display: inline-flex; align-items: center; gap: 6px; padding: 10px 18px;
+      border-radius: 10px; border: none; cursor: pointer;
+      font-size: 14px; font-weight: 600; transition: all 0.2s;
+    }
+    .btn-primary { background: linear-gradient(135deg, #667eea, #764ba2); color: white; }
+    .btn-primary:hover { opacity: 0.9; transform: translateY(-1px); }
+    .btn-danger { background: #ff4757; color: white; }
+    .btn-danger:hover { background: #ff6b81; }
+    .btn-success { background: #25D366; color: white; }
+    .btn-success:hover { background: #20bd5a; }
+    .btn-secondary { background: #e8e8ed; color: #1a1a2e; }
+    .btn-secondary:hover { background: #ddd; }
+    .btn-sm { padding: 6px 12px; font-size: 12px; }
+    .product-editor {
+      padding: 16px; border: 1px solid #e8e8ed; border-radius: 14px;
+      background: #fafafa; margin-bottom: 14px;
+    }
+    .product-editor .main-fields { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
+    .product-editor .main-fields input {
+      width: 100%; padding: 8px 10px; border: 1px solid #ddd;
+      border-radius: 8px; font-size: 13px; background: white;
+    }
+    .product-editor .main-fields input:focus { border-color: #667eea; outline: none; }
+    .variant-section { margin-top: 8px; }
+    .variant-label { font-size: 12px; color: #666; font-weight: 600; margin-bottom: 8px; display: flex; align-items: center; gap: 6px; }
+    .variant-row { display: grid; grid-template-columns: 1fr 1fr auto; gap: 8px; align-items: center; margin-bottom: 8px; }
+    .variant-row input { padding: 6px 10px; border: 1px solid #ddd; border-radius: 8px; font-size: 13px; background: white; }
+    .variant-row input:focus { border-color: #667eea; outline: none; }
+    .tab-content { display: none; }
+    .tab-content.active { display: block; }
+    .code-block {
+      background: #1a1a2e; border-radius: 12px; padding: 16px;
+      font-family: 'SF Mono', 'Fira Code', monospace; font-size: 12px;
+      white-space: pre-wrap; word-break: break-all; color: #a8d8ea;
+      max-height: 450px; overflow-y: auto; line-height: 1.6;
+    }
+    .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .three-col { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; }
+    .color-picker-row { display: flex; align-items: center; gap: 8px; }
+    .color-picker-row input[type="color"] { width: 44px; height: 36px; border: 1px solid #ddd; border-radius: 8px; padding: 2px; cursor: pointer; background: white; }
+    .color-picker-row span { font-size: 13px; color: #666; }
+
+    /* Preview */
+    .preview-phone {
+      max-width: 400px; margin: 0 auto;
+      border: 8px solid #1a1a2e; border-radius: 32px;
+      overflow: hidden; position: relative;
+    }
+    .preview-phone::before {
+      content: ''; position: absolute; top: 0; left: 50%; transform: translateX(-50%);
+      width: 120px; height: 24px; background: #1a1a2e; border-radius: 0 0 16px 16px; z-index: 10;
+    }
+    .preview-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; padding: 0 12px 16px; }
+    .preview-card { border-radius: 14px; overflow: hidden; box-shadow: 0 4px 12px rgba(0,0,0,0.15); }
+    .preview-img { height: 110px; background-size: cover; background-position: center; display: flex; align-items: center; justify-content: center; font-size: 36px; }
+    .preview-body { padding: 10px; }
+    .preview-name { font-size: 13px; font-weight: 600; margin-bottom: 2px; }
+    .preview-variant { font-size: 11px; margin-bottom: 3px; }
+    .preview-wa { display: block; text-align: center; background: #25D366; color: white; text-decoration: none; padding: 6px; border-radius: 8px; font-size: 11px; font-weight: 600; margin-bottom: 4px; }
+    .preview-header { text-align: center; padding: 32px 16px 12px; }
+    .preview-header h3 { font-size: 20px; text-shadow: 0 1px 3px rgba(0,0,0,0.2); }
+    .preview-header p { font-size: 13px; opacity: 0.85; margin-top: 4px; }
+    .preview-footer { text-align: center; padding-bottom: 16px; font-size: 11px; opacity: 0.6; }
+    .empty-state { text-align: center; padding: 40px; color: #999; }
+    .empty-state .icon { font-size: 48px; margin-bottom: 12px; }
+
+    @media (max-width: 600px) {
+      .two-col, .three-col { grid-template-columns: 1fr; }
+      .product-editor .main-fields { grid-template-columns: 1fr; }
+      .variant-row { grid-template-columns: 1fr auto; }
+      .variant-row input:nth-child(2) { grid-column: 1 / -1; }
+      .preview-phone { border-width: 6px; border-radius: 24px; }
+    }
+  </style>
+</head>
+<body>
+
+<div class="container">
+  <div class="header">
+    <h1>🛠️ Editor de Catálogo Avanzado</h1>
+    <p>Con variantes de precio, colores personalizables y botón de WhatsApp</p>
+  </div>
+
+  <div class="tabs">
+    <button class="tab active" onclick="switchTab('edit')">✏️ Editar</button>
+    <button class="tab" onclick="switchTab('preview')">👁️ Preview</button>
+    <button class="tab" onclick="switchTab('code')">💻 Código</button>
+  </div>
+
+  <!-- EDITAR -->
+  <div id="tab-edit" class="tab-content active">
+    <div class="panel">
+      <div class="panel-title">⚙️ Configuración general</div>
+      <div class="two-col">
+        <div class="form-row">
+          <label>🏪 Nombre de tu tienda</label>
+          <input type="text" id="storeName" value="Mi Tienda" placeholder="Ej: Tienda de Ana" oninput="updateAll()">
+        </div>
+        <div class="form-row">
+          <label>📱 WhatsApp (código país, sin +)</label>
+          <input type="text" id="waNumber" value="5491112345678" placeholder="Ej: 5491123456789" oninput="updateAll()">
+        </div>
+      </div>
+      <div class="three-col" style="margin-top: 10px;">
+        <div class="color-picker-row">
+          <input type="color" id="bgColor1" value="#667eea" oninput="updateAll()">
+          <input type="color" id="bgColor2" value="#764ba2" oninput="updateAll()">
+          <span>🎨 Fondo (degradado)</span>
+        </div>
+        <div class="color-picker-row">
+          <input type="color" id="cardColor" value="#ffffff" oninput="updateAll()">
+          <span>🃏 Color tarjetas</span>
+        </div>
+        <div class="color-picker-row">
+          <input type="color" id="textColor" value="#1a1a2e" oninput="updateAll()">
+          <span>📝 Color texto</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px;">
+        <div class="panel-title" style="margin:0">🛍️ Productos</div>
+        <button class="btn btn-primary" onclick="addProduct()">➕ Agregar producto</button>
+      </div>
+      <div id="productsList"></div>
+      <div id="emptyState" class="empty-state" style="display:none">
+        <div class="icon">📭</div>
+        <p>No hay productos todavía. Agregá uno arriba.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- PREVIEW -->
+  <div id="tab-preview" class="tab-content">
+    <div class="panel">
+      <div class="panel-title">📱 Así se verá en celular</div>
+      <div class="preview-phone">
+        <div id="previewInner">
+          <div class="preview-header">
+            <h3 id="previewTitle">Mi Tienda</h3>
+            <p>Tocá un producto y pedilo por WhatsApp</p>
+          </div>
+          <div id="previewGrid" class="preview-grid"></div>
+          <div class="preview-footer">© 2026 Tu Tienda</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- CÓDIGO -->
+  <div id="tab-code" class="tab-content">
+    <div class="panel">
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; flex-wrap: wrap; gap: 8px;">
+        <div class="panel-title" style="margin:0">📄 Código HTML listo para subir</div>
+        <div style="display: flex; gap: 8px;">
+          <button class="btn btn-secondary" onclick="copyCode()">📋 Copiar</button>
+          <button class="btn btn-success" onclick="downloadHTML()">⬇️ Descargar index.html</button>
+        </div>
+      </div>
+      <pre id="codeOutput" class="code-block"></pre>
+    </div>
+  </div>
+</div>
+
+<script>
+  let products = [
+    {
+      name: "Remera Algodón",
+      img: "https://images.unsplash.com/photo-1521572163474-6864f9cf17ab?w=400",
+      variants: [
+        { label: "Talle S", price: "$12.000" },
+        { label: "Talle M", price: "$13.500" },
+        { label: "Talle L", price: "$15.000" },
+        { label: "Talle XL", price: "$17.000" }
+      ]
+    },
+    {
+      name: "Zapatillas Sport",
+      img: "https://images.unsplash.com/photo-1542291026-7eec264c27ff?w=400",
+      variants: [
+        { label: "Talle 38-40", price: "$45.000" },
+        { label: "Talle 41-43", price: "$48.000" },
+        { label: "Talle 44-46", price: "$52.000" }
+      ]
+    },
+    {
+      name: "Cartera Elegance",
+      img: "https://images.unsplash.com/photo-1584917865442-de89df76afd3?w=400",
+      variants: [
+        { label: "Chica", price: "$28.000" },
+        { label: "Mediana", price: "$32.000" },
+        { label: "Grande", price: "$38.000" }
+      ]
+    }
+  ];
+
+  function renderEditors() {
+    const container = document.getElementById('productsList');
+    const empty = document.getElementById('emptyState');
+    container.innerHTML = '';
+    if (products.length === 0) {
+      empty.style.display = 'block';
+      return;
+    }
+    empty.style.display = 'none';
+    products.forEach((p, i) => {
+      const div = document.createElement('div');
+      div.className = 'product-editor';
+      let variantsHTML = '';
+      p.variants.forEach((v, vi) => {
+        variantsHTML += `
+          <div class="variant-row">
+            <input type="text" placeholder="Variante (ej: Talle XL)" value="${escapeHtml(v.label)}" oninput="updateVariant(${i}, ${vi}, 'label', this.value)">
+            <input type="text" placeholder="Precio (ej: $17.000)" value="${escapeHtml(v.price)}" oninput="updateVariant(${i}, ${vi}, 'price', this.value)">
+            <button class="btn btn-danger btn-sm" onclick="removeVariant(${i}, ${vi})">✕</button>
+          </div>
+        `;
+      });
+      div.innerHTML = `
+        <div style="flex:1">
+          <div class="main-fields">
+            <input type="text" placeholder="Nombre del producto" value="${escapeHtml(p.name)}" oninput="updateProduct(${i}, 'name', this.value)">
+            <input type="text" placeholder="URL de la imagen (o dejalo vacio)" value="${escapeHtml(p.img)}" oninput="updateProduct(${i}, 'img', this.value)">
+          </div>
+          <div class="variant-section">
+            <div class="variant-label">📐 Variantes de precio:</div>
+            ${variantsHTML}
+            <button class="btn btn-sm btn-secondary" style="margin-top:4px;" onclick="addVariant(${i})">➕ Agregar variante</button>
+          </div>
+        </div>
+        <button class="btn btn-danger btn-sm" style="margin-left:10px; white-space:nowrap; align-self:flex-start;" onclick="removeProduct(${i})">🗑️ Eliminar</button>
+      `;
+      container.appendChild(div);
+    });
+  }
+
+  function escapeHtml(text) {
+    return text.replace(/"/g, '&quot;').replace(/'/g, "&#039;");
+  }
+
+  function updateProduct(i, field, value) {
+    products[i][field] = value;
+    updateAll();
+  }
+
+  function addVariant(i) {
+    products[i].variants.push({ label: "Nueva variante", price: "$0" });
+    renderEditors();
+    updateAll();
+  }
+
+  function updateVariant(i, vi, field, value) {
+    products[i].variants[vi][field] = value;
+    updateAll();
+  }
+
+  function removeVariant(i, vi) {
+    products[i].variants.splice(vi, 1);
+    if (products[i].variants.length === 0) {
+      products[i].variants.push({ label: "Único", price: "$0" });
+    }
+    renderEditors();
+    updateAll();
+  }
+
+  function addProduct() {
+    products.push({ name: "Nuevo producto", img: "", variants: [{ label: "Único", price: "$0" }] });
+    renderEditors();
+    updateAll();
+  }
+
+  function removeProduct(i) {
+    products.splice(i, 1);
+    renderEditors();
+    updateAll();
+  }
+
+  function updateAll() {
+    updatePreview();
+    generateCode();
+  }
+
+  function updatePreview() {
+    const storeName = document.getElementById('storeName').value;
+    const waNumber = document.getElementById('waNumber').value;
+    const bg1 = document.getElementById('bgColor1').value;
+    const bg2 = document.getElementById('bgColor2').value;
+    const cardColor = document.getElementById('cardColor').value;
+    const textColor = document.getElementById('textColor').value;
+
+    document.getElementById('previewTitle').textContent = storeName || 'Mi Tienda';
+    const inner = document.getElementById('previewInner');
+    inner.style.background = `linear-gradient(135deg, ${bg1} 0%, ${bg2} 100%)`;
+    inner.style.color = 'white';
+
+    const grid = document.getElementById('previewGrid');
+    grid.innerHTML = '';
+    products.forEach(p => {
+      const card = document.createElement('div');
+      card.className = 'preview-card';
+      card.style.background = cardColor;
+      const imgStyle = p.img.trim() ? `background-image: url('${p.img}');` : '';
+      const emoji = p.img.trim() ? '' : '📦';
+
+      let variantsHTML = '';
+      p.variants.forEach(v => {
+        const waText = encodeURIComponent(`Hola! Quiero consultar por ${p.name} - ${v.label} (${v.price})`);
+        variantsHTML += `
+          <div class="preview-variant" style="color:${textColor}; opacity:0.8;">${v.label}: <strong style="color:${textColor};">${v.price}</strong></div>
+          <a class="preview-wa" href="https://wa.me/${waNumber}?text=${waText}" target="_blank" style="margin-bottom:4px;">💬 Pedir ${v.label}</a>
+        `;
+      });
+
+      card.innerHTML = `
+        <div class="preview-img" style="${imgStyle}">${emoji}</div>
+        <div class="preview-body">
+          <div class="preview-name" style="color:${textColor};">${p.name || 'Sin nombre'}</div>
+          ${variantsHTML}
+        </div>
+      `;
+      grid.appendChild(card);
+    });
+  }
+
+  function generateCode() {
+    const storeName = document.getElementById('storeName').value || 'Mi Tienda';
+    const waNumber = document.getElementById('waNumber').value || '5491112345678';
+    const bg1 = document.getElementById('bgColor1').value;
+    const bg2 = document.getElementById('bgColor2').value;
+    const cardColor = document.getElementById('cardColor').value;
+    const textColor = document.getElementById('textColor').value;
+
+    let cardsHTML = '';
+    products.forEach((p, idx) => {
+      let variantsHTML = '';
+      p.variants.forEach(v => {
+        const waText = encodeURIComponent(`Hola! Quiero consultar por ${p.name} - ${v.label} (${v.price})`);
+        variantsHTML += `
+            <div class="variant">${v.label}: <strong>${v.price}</strong></div>
+            <a class="wa-btn" href="https://wa.me/${waNumber}?text=${waText}" target="_blank">💬 Pedir ${v.label}</a>
+`;
+      });
+      const imgAttr = p.img.trim() ? `style="background-image: url('${p.img}');"` : '';
+      const emoji = p.img.trim() ? '' : '📦';
+      cardsHTML += `
+    <!-- Producto ${idx + 1} -->
+    <div class="card">
+      <div class="card-img" ${imgAttr}>${emoji}</div>
+      <div class="card-body">
+        <h3>${p.name || 'Sin nombre'}</h3>
+${variantsHTML}      </div>
+    </div>
+`;
+    });
+
+    const fullHTML = `<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>${storeName}</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      background: linear-gradient(135deg, ${bg1} 0%, ${bg2} 100%);
+      min-height: 100vh;
+      padding: 20px 14px 40px;
+    }
+    .header { text-align: center; color: white; margin-bottom: 24px; }
+    .header h1 { font-size: 26px; text-shadow: 0 2px 4px rgba(0,0,0,0.2); }
+    .header p { font-size: 14px; opacity: 0.9; margin-top: 4px; }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 14px;
+      max-width: 420px;
+      margin: 0 auto;
+    }
+    .card {
+      background: ${cardColor};
+      border-radius: 16px;
+      overflow: hidden;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.15);
+      transition: transform 0.2s;
+    }
+    .card:active { transform: scale(0.97); }
+    .card-img {
+      height: 140px;
+      background-size: cover;
+      background-position: center;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 50px;
+    }
+    .card-body { padding: 12px; }
+    .card-body h3 { font-size: 15px; color: ${textColor}; font-weight: 600; margin-bottom: 8px; }
+    .card-body .variant { font-size: 13px; color: ${textColor}; opacity: 0.8; margin-bottom: 3px; }
+    .card-body .variant strong { color: ${textColor}; opacity: 1; }
+    .wa-btn {
+      display: block;
+      text-align: center;
+      background: #25D366;
+      color: white;
+      text-decoration: none;
+      padding: 7px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 600;
+      margin-bottom: 5px;
+    }
+    .footer { text-align: center; margin-top: 28px; color: rgba(255,255,255,0.7); font-size: 12px; }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <h1>🛍️ ${storeName}</h1>
+    <p>Tocá un producto y pedilo por WhatsApp</p>
+  </div>
+  <div class="grid">
+${cardsHTML}  </div>
+  <div class="footer">
+    © 2026 ${storeName}
+  </div>
+</body>
+</html>`;
+
+    document.getElementById('codeOutput').textContent = fullHTML;
+  }
+
+  function switchTab(name) {
+    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+    document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+    event.target.classList.add('active');
+    document.getElementById('tab-' + name).classList.add('active');
+  }
+
+  function downloadHTML() {
+    const code = document.getElementById('codeOutput').textContent;
+    const blob = new Blob([code], { type: 'text/html' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'index.html';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  }
+
+  function copyCode() {
+    const code = document.getElementById('codeOutput').textContent;
+    navigator.clipboard.writeText(code).then(() => {
+      const btn = event.target;
+      const original = btn.textContent;
+      btn.textContent = '✅ Copiado!';
+      setTimeout(() => btn.textContent = original, 1500);
+    });
+  }
+
+  // Init
+  renderEditors();
+  updateAll();
+</script>
+
+</body>
+</html>
